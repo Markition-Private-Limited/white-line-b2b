@@ -242,7 +242,16 @@ function ContractDetailPanel({
             </div>
           </div>
 
+          {/* Contract Details */}
+          {contract.details?.trim() && (
+            <div className="space-y-2">
+              <p className="text-fs-10 font-bold text-gray-400 uppercase tracking-wider"><T>Contract Details</T></p>
+              <p className="text-fs-12 text-text-primary whitespace-pre-wrap break-words">{contract.details}</p>
+            </div>
+          )}
+
           {/* Pricing Terms */}
+          {(additionalPricingTerms.length > 0 || !contract.details?.trim()) && (
           <div className="space-y-2">
             <p className="text-fs-10 font-bold text-gray-400 uppercase tracking-wider"><T>Pricing Terms</T></p>
             {additionalPricingTerms.length > 0 ? (
@@ -258,6 +267,7 @@ function ContractDetailPanel({
               <p className="text-fs-12 text-text-secondary"><T>No additional pricing terms provided.</T></p>
             )}
           </div>
+          )}
           {workingHours != null && (
             <div className="space-y-2">
               <p className="text-fs-10 font-bold text-gray-400 uppercase tracking-wider"><T>Working Hours</T></p>

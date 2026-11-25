@@ -48,3 +48,4 @@ scale_down.js
 figma_screenshots/
 figma_screenshots
 
+!.env.example

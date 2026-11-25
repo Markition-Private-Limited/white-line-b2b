@@ -115,7 +115,12 @@ export default function ServiceRequestsPage() {
       header: "STATUS",
       className: "text-left",
       cell: (r) => (
-        <StatusBadge status={getServiceRequestDisplayStatus(r)} />
+        <div className="flex flex-col items-start gap-1">
+          <StatusBadge status={getServiceRequestDisplayStatus(r)} />
+          {r.status?.toLowerCase() === "rejected" && r.rejection_reason && (
+            <span className="text-fs-11 text-red-600 max-w-[220px] break-words"><T>Reason:</T> {r.rejection_reason}</span>
+          )}
+        </div>
       ),
     },
   ], []);

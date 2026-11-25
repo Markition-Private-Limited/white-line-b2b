@@ -259,7 +259,7 @@ export default function SignUpPage() {
 
                 {submitError && (
                   <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-[12px]">
-                    {submitError}
+                    <T>{submitError}</T>
                   </div>
                 )}
 
@@ -312,7 +312,7 @@ export default function SignUpPage() {
 
                 {submitError && (
                   <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-[12px]">
-                    {submitError}
+                    <T>{submitError}</T>
                   </div>
                 )}
 
@@ -383,7 +383,7 @@ export default function SignUpPage() {
 
                 {submitError && (
                   <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-[12px]">
-                    {submitError}
+                    <T>{submitError}</T>
                   </div>
                 )}
 

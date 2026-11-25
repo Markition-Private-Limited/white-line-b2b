@@ -20,7 +20,42 @@ export interface Invoice {
     num_drivers_required?: number | null;
     num_vehicles_required?: number | null;
   } | null;
-  b2b_client?: { company_name?: string; logo?: string; logo_url?: string; avatar?: string };
+  amount_paid?: number | null;
+  balance_due?: number | null;
+  linked_requests?: LinkedServiceRequest[];
+  b2b_client?: {
+    company_name?: string;
+    company_address?: string | null;
+    company_email?: string | null;
+    phone?: string | null;
+    logo?: string;
+    logo_url?: string;
+    avatar?: string;
+  };
+}
+
+export interface LinkedServiceRequest {
+  id: string;
+  request_number: string;
+  service_type?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  num_drivers_required: number;
+  num_vehicles_required: number;
+  pickup_address?: string | null;
+  dropoff_address?: string | null;
+  vehicle_class?: string | null;
+}
+
+export interface CompanyProfile {
+  name_en: string;
+  name_ar: string;
+  vat_number: string;
+  cr_number: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
 }
 
 export interface InvoiceListParams {
@@ -48,6 +83,11 @@ const invoicesService = {
 
   async get(id: string): Promise<Invoice> {
     const { data } = await apiClient.get(`/b2b/invoices/${id}`);
+    return data.data ?? data;
+  },
+
+  async getCompanyProfile(): Promise<CompanyProfile> {
+    const { data } = await apiClient.get('/b2b/company-profile');
     return data.data ?? data;
   },
 

@@ -14,6 +14,7 @@ export interface ServiceRequest {
   pickup_address?: string | null;
   dropoff_address?: string | null;
   status: string;
+  rejection_reason?: string | null;
   request_date: string;
   requested_by?: string | null;
   can_cancel?: boolean;

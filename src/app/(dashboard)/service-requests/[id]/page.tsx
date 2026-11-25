@@ -173,6 +173,16 @@ export default function ServiceDetailPage() {
         </p>
       </div>
 
+      {request?.status?.toLowerCase() === "rejected" && request.rejection_reason && (
+        <div className="card-base p-6 bg-red-50 rounded-[24px] border border-red-100">
+          <div className="flex items-center gap-2 text-fs-12 font-semibold text-red-700 mb-3">
+            <FileText className="w-4 h-4" />
+            <span><T>Rejection Reason</T></span>
+          </div>
+          <p className="body-2 text-red-700 leading-relaxed whitespace-pre-wrap break-words">{request.rejection_reason}</p>
+        </div>
+      )}
+
       {/* Cancel Action */}
       {request?.can_cancel && (
         <div className="flex items-center justify-end pt-2">

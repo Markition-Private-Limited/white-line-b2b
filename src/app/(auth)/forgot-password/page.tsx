@@ -69,12 +69,15 @@ export default function ForgotPasswordPage() {
     try {
       await apiClient.post('/auth/b2b/forgot-password', { email });
     } catch (err: any) {
-      if (err?.response?.status >= 500) {
-        setError(t("Something went wrong. Please try again later."));
-        setIsLoading(false);
-        return;
-      }
-      // Silently ignore 400/404s to prevent email enumeration
+      const status = err?.response?.status;
+      const msg = err?.response?.data?.message;
+      // Same behaviour as the admin portal: an unregistered email is reported, no OTP screen.
+      if (status === 404) setError(t("No account found with this email address."));
+      else if (status === 403 && typeof msg === "string") setError(msg);
+      else if (!err?.response || status >= 500) setError(t("Something went wrong. Please try again later."));
+      else setError(typeof msg === "string" ? msg : t("Something went wrong. Please try again later."));
+      setIsLoading(false);
+      return;
     }
     setStep(2);
     setTimer(60);
@@ -85,10 +88,11 @@ export default function ForgotPasswordPage() {
     setError("");
     try {
       await apiClient.post('/auth/b2b/forgot-password', { email });
+      setTimer(60);
     } catch (err: any) {
-      // Silently ignore to prevent email enumeration
+      const msg = err?.response?.data?.message;
+      setError(typeof msg === "string" ? msg : t("Something went wrong. Please try again later."));
     }
-    setTimer(60);
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -230,7 +234,7 @@ export default function ForgotPasswordPage() {
                     className="w-full bg-input-bg border-none rounded-full h-11 sm:h-12 pl-12 pr-4 text-[13px] sm:text-[14px] font-normal text-text-primary placeholder:text-input-placeholder placeholder:font-light placeholder:text-[13px] focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all"
                   />
                 </div>
-                {error && <p className="text-[11px] text-error font-medium mt-1.5 ml-1">{error}</p>}
+                {error && <p className="text-[11px] text-error font-medium mt-1.5 ml-1"><T>{error}</T></p>}
               </div>
 
               <Button
@@ -278,7 +282,7 @@ export default function ForgotPasswordPage() {
                 ))}
               </div>
 
-              {error && <p className="text-[11px] text-error font-medium mt-1.5">{error}</p>}
+              {error && <p className="text-[11px] text-error font-medium mt-1.5"><T>{error}</T></p>}
 
               {/* Resend Timer */}
               <div className="pt-1">
@@ -376,7 +380,7 @@ export default function ForgotPasswordPage() {
                 </div>
               </div>
 
-              {error && <p className="text-[11px] text-error font-medium mt-1.5 ml-1">{error}</p>}
+              {error && <p className="text-[11px] text-error font-medium mt-1.5 ml-1"><T>{error}</T></p>}
 
               <Button
                 type="submit"
@@ -396,7 +400,7 @@ export default function ForgotPasswordPage() {
         onClose={() => router.push("/login")}
         title={t("Password Reset Successfully")}
         message={t("Now You can login with your new password.")}
-        actionText="Log In →"
+        actionText={t("Log In →")}
         onAction={() => router.push("/login")}
       />
     </div>

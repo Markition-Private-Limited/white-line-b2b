@@ -48,6 +48,16 @@ export default function LocationPickerModal({
     libraries: GOOGLE_MAPS_LIBRARIES,
   });
 
+  const [authFailed, setAuthFailed] = useState(false);
+  const mapsUnavailable = !GOOGLE_MAPS_API_KEY || authFailed || !!loadError;
+
+  // Google calls this global when the key is invalid / restricted / billing is off
+  useEffect(() => {
+    const w = window as unknown as { gm_authFailure?: () => void };
+    w.gm_authFailure = () => setAuthFailed(true);
+    return () => { delete w.gm_authFailure; };
+  }, []);
+
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [selectedPos, setSelectedPos] = useState<{ lat: number; lng: number } | null>(initialPos || null);
   const [address, setAddress] = useState<string>(initialAddress || "");
@@ -183,7 +193,7 @@ export default function LocationPickerModal({
         {/* Map Container with Search Overlay */}
         <div className="flex-1 min-h-0 relative w-full bg-gray-100 overflow-hidden">
           {/* Floating Search Bar */}
-          {isLoaded && (
+          {isLoaded && !mapsUnavailable && (
             <div className="absolute top-4 left-4 right-4 sm:left-6 sm:right-auto sm:w-[440px] z-20">
               <Autocomplete
                 onLoad={onAutocompleteLoad}
@@ -220,9 +230,15 @@ export default function LocationPickerModal({
             <Navigation className="w-5 h-5" />
           </button>
 
-          {!isLoaded ? (
+          {mapsUnavailable ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-gray-500 bg-gray-50">
+              <MapPin className="w-8 h-8 text-gray-400" />
+              <p className="font-semibold text-text-primary"><T>Map is currently unavailable</T></p>
+              <p className="text-fs-13 max-w-[420px]"><T>The map could not be loaded because the Google Maps configuration is missing or invalid. Please contact support, or enter the address manually.</T></p>
+            </div>
+          ) : !isLoaded ? (
             <div className="absolute inset-0 flex items-center justify-center text-gray-500 bg-gray-50">
-              <T>{loadError ? "Failed to load Google Maps" : "Loading Google Maps..."}</T>
+              <T>Loading Google Maps...</T>
             </div>
           ) : (
             <GoogleMap

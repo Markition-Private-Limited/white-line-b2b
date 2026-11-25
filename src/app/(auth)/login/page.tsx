@@ -271,7 +271,7 @@ export default function LoginPage() {
                 />
               </div>
               {emailState === "error" && emailError.trim() !== "" && (
-                <p className="text-error text-[11px] mt-1.5 ml-1 font-medium animate-in fade-in">{emailError}</p>
+                <p className="text-error text-[11px] mt-1.5 ml-1 font-medium animate-in fade-in"><T>{emailError}</T></p>
               )}
             </div>
 
@@ -310,7 +310,7 @@ export default function LoginPage() {
                 </div>
               </div>
               {passwordState === "error" && passwordError.trim() !== "" && (
-                <p className="text-error text-[11px] mt-1.5 ml-1 font-medium animate-in fade-in">{passwordError}</p>
+                <p className="text-error text-[11px] mt-1.5 ml-1 font-medium animate-in fade-in"><T>{passwordError}</T></p>
               )}
             </div>
 
@@ -318,7 +318,7 @@ export default function LoginPage() {
             {status === "error" && errorMessage && (
               <div className="flex items-center gap-2 p-2.5 rounded-xl bg-error/10 text-error text-[12px] sm:text-[13px] animate-in fade-in">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMessage}</span>
+                <span><T>{errorMessage}</T></span>
               </div>
             )}
             {status === "success" && (

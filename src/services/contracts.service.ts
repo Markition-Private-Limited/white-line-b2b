@@ -9,6 +9,7 @@ export interface Contract {
   contract_end_date: string;
   contract_amount: number;
   pricing_terms: Record<string, unknown>;
+  details?: string | null;
   vehicle_types_allowed: unknown[];
   contract_doc_url?: string;
   status: string;

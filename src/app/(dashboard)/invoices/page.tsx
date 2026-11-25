@@ -21,6 +21,7 @@ import profileService from "@/services/profile.service";
 import authService from "@/services/auth.service";
 import { formatRiyadhDate } from "@/utils/datetime";
 import { getInvoiceDisplayStatus, isInvoiceDueSoon } from "@/utils/businessStatus";
+import { downloadInvoicePdf } from "@/utils/exportInvoicePdf";
 
 const LIMIT = 10;
 
@@ -33,6 +34,14 @@ const normalizeInvoiceSearch = (value: string) => {
   const amount = query.replace(/^SAR\s*/i, "").replace(/,/g, "");
 
   return /^\d+(?:\.\d{0,2})?$/.test(amount) ? String(Number(amount)) : query;
+};
+
+// Amount received so far and what is still owed (partial invoices carry both from the API).
+const invoicePayment = (inv: Invoice) => {
+  const total = Number(inv.total_amount ?? 0);
+  const paid = getInvoiceDisplayStatus(inv) === "paid" ? total : Number(inv.amount_paid ?? 0);
+  const balance = getInvoiceDisplayStatus(inv) === "paid" ? 0 : inv.balance_due != null ? Number(inv.balance_due) : Math.max(0, total - paid);
+  return { paid, balance, partial: inv.status?.toLowerCase() === "partial" || (paid > 0 && balance > 0) };
 };
 
 const formatInvoiceBadge = (raw?: string) => raw ? raw.replace(/^#/, "").trim() : "—";
@@ -106,67 +115,11 @@ export default function InvoicesPage() {
 
   const handleDownloadInvoice = async () => {
     if (!selectedInvoice) return;
-    
     try {
-      const { jsPDF } = await import("jspdf");
-      const autoTableModule = await import("jspdf-autotable");
-      const autoTable = autoTableModule.default;
-      
-      const doc = new jsPDF();
-      
-      // Title
-      doc.setFontSize(22);
-      doc.setTextColor(0, 92, 102); // Primary color
-      doc.text("INVOICE", 14, 20);
-
-      // Invoice info
-      doc.setTextColor(0, 0, 0);
-      doc.setFontSize(10);
-      doc.text(`Invoice Number: ${selectedInvoice.invoice_number || "N/A"}`, 14, 35);
-      doc.text(`Status: ${getInvoiceDisplayStatus(selectedInvoice).toUpperCase()}`, 14, 42);
-      doc.text(`Invoice Date: ${selectedInvoice.invoice_date ? formatDate(selectedInvoice.invoice_date) : "N/A"}`, 14, 49);
-      doc.text(`Due Date: ${selectedInvoice.due_date ? formatDate(selectedInvoice.due_date) : "N/A"}`, 14, 56);
-
-      // Client info
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.text("Billed To:", 14, 70);
-      
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text(invoiceCompanyName, 14, 77);
-      doc.text(selectedInvoice.description || "Services Rendered", 14, 84);
-
-      // Table
-      autoTable(doc, {
-        startY: 95,
-        head: [["Description", "Amount"]],
-        body: [
-          [selectedInvoice.description || "Services Rendered", formatAmount(selectedInvoice.subtotal)],
-          ["VAT (15%)", formatAmount(selectedInvoice.vat_amount)],
-        ],
-        theme: 'striped',
-        headStyles: { fillColor: [0, 92, 102] },
-      });
-
-      // Total Amount
-      const finalY = (doc as any).lastAutoTable?.finalY || 120;
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Subtotal: ${formatAmount(selectedInvoice.subtotal)}`, 14, finalY + 8);
-      doc.text(`VAT (15%): ${formatAmount(selectedInvoice.vat_amount)}`, 14, finalY + 15);
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.text(`Total Amount: ${formatAmount(selectedInvoice.total_amount)}`, 14, finalY + 24);
-
-      // Open the PDF preview and download a copy.
-      const pdfBlob = doc.output("blob");
-      const blobUrl = URL.createObjectURL(pdfBlob);
-      window.open(blobUrl, "_blank");
-      doc.save(`${selectedInvoice.invoice_number || "invoice"}.pdf`);
+      await downloadInvoicePdf(selectedInvoice, invoiceCompanyName);
     } catch (err) {
       console.error("Failed to generate PDF:", err);
-      alert("Failed to download invoice PDF.");
+      alert(t("Failed to download invoice PDF."));
     }
   };
 
@@ -215,6 +168,14 @@ export default function InvoicesPage() {
     {
       header: "AMOUNT",
       cell: (row) => <span className="font-bold text-text-primary text-fs-12">{formatAmount(row.total_amount)}</span>,
+    },
+    {
+      header: "PAID",
+      cell: (row) => <span className="text-text-secondary text-fs-12">{formatAmount(invoicePayment(row).paid)}</span>,
+    },
+    {
+      header: "BALANCE DUE",
+      cell: (row) => <span className="font-semibold text-text-primary text-fs-12">{formatAmount(invoicePayment(row).balance)}</span>,
     },
     {
       header: "STATUS",
@@ -378,15 +339,33 @@ export default function InvoicesPage() {
             {detailLoading && <p className="text-xs text-gray-500"><T>Loading invoice details...</T></p>}
             <div className="bg-[#EAF6F8] rounded-[24px] p-5 space-y-3 border border-[#D5EEF2]/50">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block"><T>SERVICE DETAILS</T></span>
-              <div className="flex items-center justify-between text-[13px]">
-                <span className="text-gray-600 font-normal"><T>Number of Drivers Required</T></span>
-                <span className="font-bold text-gray-900">{selectedInvoice.number_of_drivers ?? selectedInvoice.num_drivers_required ?? selectedInvoice.service_request?.num_drivers_required ?? "—"}</span>
-              </div>
-              <div className="border-b border-dashed border-gray-300/80 my-1" />
-              <div className="flex items-center justify-between text-[13px]">
-                <span className="text-gray-600 font-normal"><T>Number of Vehicles Required</T></span>
-                <span className="font-bold text-gray-900">{selectedInvoice.number_of_vehicles ?? selectedInvoice.num_vehicles_required ?? selectedInvoice.service_request?.num_vehicles_required ?? "—"}</span>
-              </div>
+              {(selectedInvoice.linked_requests ?? []).map((r) => (
+                <div key={r.id} className="space-y-1.5 text-[13px]">
+                  <span className="font-bold text-gray-900 block">{r.request_number}</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600 font-normal"><T>Number of Drivers Required</T></span>
+                    <span className="font-bold text-gray-900">{r.num_drivers_required}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600 font-normal"><T>Number of Vehicles Required</T></span>
+                    <span className="font-bold text-gray-900">{r.num_vehicles_required}</span>
+                  </div>
+                  <div className="border-b border-dashed border-gray-300/80 my-1" />
+                </div>
+              ))}
+              {!(selectedInvoice.linked_requests?.length) && (
+                <>
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-gray-600 font-normal"><T>Number of Drivers Required</T></span>
+                    <span className="font-bold text-gray-900">{selectedInvoice.number_of_drivers ?? selectedInvoice.num_drivers_required ?? selectedInvoice.service_request?.num_drivers_required ?? "—"}</span>
+                  </div>
+                  <div className="border-b border-dashed border-gray-300/80 my-1" />
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-gray-600 font-normal"><T>Number of Vehicles Required</T></span>
+                    <span className="font-bold text-gray-900">{selectedInvoice.number_of_vehicles ?? selectedInvoice.num_vehicles_required ?? selectedInvoice.service_request?.num_vehicles_required ?? "—"}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Total Amount Banner */}
@@ -403,6 +382,23 @@ export default function InvoicesPage() {
                 <div className="w-4 h-9 bg-white rounded-xs" />
               </div>
             </div>
+
+            {(() => {
+              const pay = invoicePayment(selectedInvoice);
+              if (!pay.partial && pay.paid <= 0) return null;
+              return (
+                <div className="bg-[#F8F9FA] rounded-[22px] p-4 space-y-2 border border-gray-100/60 text-[13px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600"><T>Amount Paid</T></span>
+                    <span className="font-bold text-gray-900">{formatAmount(pay.paid)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600"><T>Balance Due</T></span>
+                    <span className="font-bold text-gray-900">{formatAmount(pay.balance)}</span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Actions */}
             <div className="flex justify-end pt-1">
