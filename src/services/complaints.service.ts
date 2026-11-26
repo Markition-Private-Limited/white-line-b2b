@@ -19,6 +19,7 @@ export interface Complaint {
   b2b_contract?: { id?: string; contract_number?: string };
   service_request?: { id?: string; request_number?: string };
   service_request_id?: string;
+  service_request_number?: string;
   submitted_by?: string;
   created_by?: { full_name?: string; name?: string };
   spoc_user?: { full_name?: string; name?: string };
@@ -56,6 +57,7 @@ const complaintsService = {
     contact_number?: string;
     contract_number?: string;
     booking_id?: string;
+    service_request_id?: string;
   }): Promise<Complaint> {
     const { data } = await apiClient.post('/b2b/complaints', payload);
     return data.data ?? data;

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Info, X, ChevronDown } from "lucide-react";
 import complaintsService from "@/services/complaints.service";
+import serviceRequestsService, { type ServiceRequest } from "@/services/serviceRequests.service";
 import authService from "@/services/auth.service";
 import { SuccessFlowerBadge } from "@/components/ui/SuccessModal";
 import { formatRiyadhDate } from "@/utils/datetime";
@@ -24,6 +25,8 @@ export default function CreateComplaintPage() {
   const [description, setDescription] = useState("");
   const [bookingId, setBookingId] = useState("");
   const [bookingOptions, setBookingOptions] = useState<BookingOption[]>([]);
+  const [serviceRequestId, setServiceRequestId] = useState("");
+  const [serviceRequests, setServiceRequests] = useState<ServiceRequest[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [error, setError] = useState("");
@@ -45,6 +48,25 @@ export default function CreateComplaintPage() {
         console.error("Failed to load bookings for complaint form:", err);
         setBookingOptions([]);
       });
+  }, []);
+
+  // The list is paged, so every page is read to offer all of the company's requests.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const all: ServiceRequest[] = [];
+        for (let page = 1; page <= 50; page++) {
+          const res = await serviceRequestsService.list(page);
+          all.push(...res.data);
+          if (!res.data.length || all.length >= res.total) break;
+        }
+        if (!cancelled) setServiceRequests(all);
+      } catch (err) {
+        console.error("Failed to load service requests for complaint form:", err);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const validate = (): boolean => {
@@ -98,6 +120,7 @@ export default function CreateComplaintPage() {
         description: description.trim(),
         ...(contactNumber.trim() ? { contact_number: contactNumber.trim() } : {}),
         ...(bookingId ? { booking_id: bookingId } : {}),
+        ...(serviceRequestId ? { service_request_id: serviceRequestId } : {}),
       });
       setIsSuccessModalOpen(true);
     } catch (err: any) {
@@ -149,6 +172,27 @@ export default function CreateComplaintPage() {
                   {fieldErrors.contactNumber}
                 </p>
               )}
+            </div>
+          </div>
+
+          {/* Related Service Request (Optional) */}
+          <div>
+            <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2 font-inter">
+              <T>RELATED SERVICE REQUEST (OPTIONAL)</T></label>
+            <div className="relative">
+              <select
+                value={serviceRequestId}
+                onChange={(e) => setServiceRequestId(e.target.value)}
+                className="w-full h-[48px] sm:h-[50px] bg-[#F4F5F7] rounded-full pl-6 pr-12 text-[13px] sm:text-[14px] text-gray-800 border-none focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all shadow-xs appearance-none cursor-pointer"
+              >
+                <option value="">{t("None selected")}</option>
+                {serviceRequests.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.request_number}{r.start_date ? ` — ${formatRiyadhDate(new Date(r.start_date))}` : ""}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 

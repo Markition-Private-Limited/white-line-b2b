@@ -116,7 +116,9 @@ export default function InvoicesPage() {
   const handleDownloadInvoice = async () => {
     if (!selectedInvoice) return;
     try {
-      await downloadInvoicePdf(selectedInvoice, invoiceCompanyName);
+      // The list row lacks the covered requests, so the details are fetched if they have not arrived yet.
+      const detail = selectedInvoice.linked_items ? selectedInvoice : await invoicesService.get(selectedInvoice.id);
+      await downloadInvoicePdf(detail, invoiceCompanyName);
     } catch (err) {
       console.error("Failed to generate PDF:", err);
       alert(t("Failed to download invoice PDF."));

@@ -1,4 +1,5 @@
 import apiClient from '@/lib/axios';
+import type { CorporateInvoiceItem } from '@/utils/corporateInvoice.types';
 
 export interface Invoice {
   id: string;
@@ -23,6 +24,13 @@ export interface Invoice {
   amount_paid?: number | null;
   balance_due?: number | null;
   linked_requests?: LinkedServiceRequest[];
+  display_status?: string;
+  linked_items?: CorporateInvoiceItem[];
+  client_reference_id?: string | null;
+  booking_id?: string | null;
+  payment_reference?: string | null;
+  refunded_amount?: number | null;
+  cancellation_reason?: string | null;
   b2b_client?: {
     company_name?: string;
     company_address?: string | null;

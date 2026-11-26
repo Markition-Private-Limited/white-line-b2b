@@ -66,8 +66,10 @@ const renderSmallStatusBadge = (status?: string) => {
 
 const formatBookingOrContract = (row: any) => {
   if (!row) return "—";
+  if (row.service_request_number) return row.service_request_number;
 
   const val =
+    row.service_request_number ??
     row.contact_number ??
     row.phone ??
     row.booking_id ??
@@ -210,7 +212,7 @@ export default function ComplaintsPage() {
       cell: (row) => <span className="font-semibold text-text-primary text-fs-12">{getComplaintDisplayId(row)}</span>,
     },
     {
-      header: "CONTACT / BOOKING REF",
+      header: "REQUEST / BOOKING REF",
       cell: (row) => <span className="text-text-secondary text-fs-12">{formatBookingOrContract(row)}</span>,
     },
     {

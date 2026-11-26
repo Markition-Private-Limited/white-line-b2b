@@ -332,4 +332,6 @@ export const arPart2: Record<string, string> = {
   "Contract Details": "تفاصيل العقد",
   "Rejection Reason": "سبب الرفض",
   "Reason:": "السبب:",
+  "RELATED SERVICE REQUEST (OPTIONAL)": "طلب الخدمة المرتبط (اختياري)",
+  "REQUEST / BOOKING REF": "مرجع الطلب / الحجز",
 };

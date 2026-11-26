@@ -1,18 +1,19 @@
 import type { jsPDF } from "jspdf";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo_back.png";
 import { drawPdfText } from "@/utils/pdfText";
 import invoicesService from "@/services/invoices.service";
 
 /**
  * Whiteline's legal and contact details printed on invoices. They come from environment
- * variables so they can be set per deployment; a line that is not set is simply left out.
+ * variables so they can be set per deployment; the CR number, VAT number and address default to
+ * Whiteline's registered details. A line that is empty is simply left out.
  */
 export const COMPANY = {
   nameEn: process.env.NEXT_PUBLIC_COMPANY_NAME_EN || "Whiteline Chauffeur Services",
   nameAr: process.env.NEXT_PUBLIC_COMPANY_NAME_AR || "",
-  vatNumber: process.env.NEXT_PUBLIC_COMPANY_VAT_NUMBER || "",
-  crNumber: process.env.NEXT_PUBLIC_COMPANY_CR_NUMBER || "",
-  address: process.env.NEXT_PUBLIC_COMPANY_ADDRESS || "",
+  vatNumber: process.env.NEXT_PUBLIC_COMPANY_VAT_NUMBER || "310835213800003",
+  crNumber: process.env.NEXT_PUBLIC_COMPANY_CR_NUMBER || "7021315119",
+  address: process.env.NEXT_PUBLIC_COMPANY_ADDRESS || "RHGA7630, King Abdulaziz Rd, Al Muruj Dist, Riyadh 12282",
   phone: process.env.NEXT_PUBLIC_COMPANY_PHONE || "",
   email: process.env.NEXT_PUBLIC_COMPANY_EMAIL || "",
   website: process.env.NEXT_PUBLIC_COMPANY_WEBSITE || "",
@@ -46,7 +47,7 @@ export async function loadCompanyDetails(): Promise<CompanyDetails> {
 
 export interface PdfLogo { data: string; width: number; height: number }
 
-/** The white Whiteline logo as a PNG data URL (it is drawn on the teal header band). Null if it cannot load. */
+/** The Whiteline logo mark (icon only, no "ADMIN" text) as a PNG data URL (it is drawn on the teal header band). Null if it cannot load. */
 export async function loadPdfLogo(): Promise<PdfLogo | null> {
   if (typeof window === "undefined") return null;
   try {
@@ -64,16 +65,17 @@ export async function loadPdfLogo(): Promise<PdfLogo | null> {
   }
 }
 
-/** Draws the logo (or the company name as text when the logo is unavailable) at the header's left edge. */
+/** Draws the logo mark plus the "WHITE LINE" wordmark at the header's left edge (wordmark only when the logo is unavailable). */
 export function drawHeaderLogo(pdf: jsPDF, logoImage: PdfLogo | null, x: number, y: number, heightMm = 14): void {
   if (logoImage) {
-    pdf.addImage(logoImage.data, "PNG", x, y, heightMm * (logoImage.width / logoImage.height), heightMm);
-    return;
+    const widthMm = heightMm * (logoImage.width / logoImage.height);
+    pdf.addImage(logoImage.data, "PNG", x, y, widthMm, heightMm);
+    x += widthMm + 3;
   }
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(19);
-  pdf.text("WHITELINE", x, y + 9);
+  pdf.text("WHITE LINE", x, y + 9);
 }
 
 type LabelOptions = { size?: number; bold?: boolean; color?: [number, number, number]; align?: "left" | "right" };
@@ -94,8 +96,8 @@ export function drawBilingual(pdf: jsPDF, en: string, ar: string, x: number, y: 
 /** Company legal details and contact line(s) at the bottom of the page. Lines that are not configured are skipped. */
 export function drawCompanyFooter(pdf: jsPDF, company: CompanyDetails, left: number, right: number, lineY = 255): void {
   const legal = [
-    company.vatNumber && `VAT No. ${company.vatNumber}`,
     company.crNumber && `CR No. ${company.crNumber}`,
+    company.vatNumber && `VAT No. ${company.vatNumber}`,
   ].filter(Boolean).join("   |   ");
   const contact = [company.address, company.phone, company.email, company.website].filter(Boolean).join("   |   ");
   if (!legal && !contact) return;
