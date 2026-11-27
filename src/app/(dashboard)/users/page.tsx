@@ -3,7 +3,7 @@
 import { T, useT } from "@/i18n/I18nProvider";
 import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
-  MoreVertical, RotateCcw, ArrowRightLeft, Lock, Eye, EyeOff, Check, ChevronDown, Search, X,
+  MoreVertical, RotateCcw, ArrowRightLeft, Lock, Eye, EyeOff, Check, ChevronDown, Search, X, Trash2,
 } from "lucide-react";
 import { Toggle } from "@/components/ui/Toggle";
 import { SuccessModal } from "@/components/ui/SuccessModal";
@@ -67,6 +67,8 @@ export default function UsersPage() {
   const [toggleError, setToggleError] = useState("");
   const [pendingStatusUser, setPendingStatusUser] = useState<SpocUser | null>(null);
   const [statusUpdating, setStatusUpdating] = useState(false);
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<SpocUser | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const roleDropdownRef = useRef<HTMLDivElement>(null);
@@ -170,6 +172,24 @@ export default function UsersPage() {
       setPendingStatusUser(null);
     } finally {
       setStatusUpdating(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!pendingDeleteUser || deleting) return;
+    setDeleting(true);
+    try {
+      await usersService.remove(pendingDeleteUser.id);
+      setPendingDeleteUser(null);
+      // Removing the only row of the last page would leave it empty.
+      if (users.length === 1 && page > 1) setPage(page - 1);
+      else fetchUsers();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message;
+      setToggleError(typeof msg === "string" ? tr(msg) : tr("Failed to delete user."));
+      setPendingDeleteUser(null);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -746,6 +766,24 @@ export default function UsersPage() {
         </div>
       </Modal>
 
+      <Modal
+        isOpen={!!pendingDeleteUser}
+        onClose={() => { if (!deleting) setPendingDeleteUser(null); }}
+        title={tr("Delete user?")}
+        maxWidth="max-w-[440px]"
+      >
+        <p className="text-sm text-gray-600 mb-2 font-semibold">{pendingDeleteUser?.full_name} ({pendingDeleteUser?.email})</p>
+        <p className="text-sm text-gray-600 mb-6">
+          <T>This user will no longer be able to sign in and will be removed from the list. The email address cannot be used again.</T></p>
+        <div className="flex justify-end gap-3">
+          <button type="button" disabled={deleting} onClick={() => setPendingDeleteUser(null)} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm text-gray-700 disabled:opacity-50">
+            <T>Cancel</T></button>
+          <button type="button" disabled={deleting} onClick={handleDeleteUser} className="px-5 py-2.5 rounded-full bg-red-600 text-white text-sm disabled:opacity-50">
+            <T>{deleting ? "Deleting..." : "Delete"}</T>
+          </button>
+        </div>
+      </Modal>
+
       {/* Toggle Error Modal */}
       <Modal
         isOpen={!!toggleError}
@@ -799,6 +837,18 @@ export default function UsersPage() {
           >
             <RotateCcw className="w-4 h-4 text-gray-400 shrink-0" />
             <span><T>Change Password</T></span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const row = users.find((u) => u.id === activeMenuId);
+              if (row) setPendingDeleteUser(row);
+              setActiveMenuId(null);
+            }}
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 text-[13px] text-red-600 hover:bg-red-50 rounded-xl cursor-pointer transition-colors font-medium font-inter"
+          >
+            <Trash2 className="w-4 h-4 shrink-0" />
+            <span><T>Delete User</T></span>
           </button>
         </div>
       )}

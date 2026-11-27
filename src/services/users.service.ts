@@ -39,6 +39,11 @@ const usersService = {
     return data.data ?? data;
   },
 
+  async remove(id: string): Promise<{ message: string }> {
+    const { data } = await apiClient.delete(`/b2b/users/${id}`);
+    return data.data ?? data;
+  },
+
   async changePassword(id: string, newPassword: string): Promise<{ message: string }> {
     const { data } = await apiClient.patch(`/b2b/users/${id}/change-password`, { new_password: newPassword });
     return data.data ?? data;
