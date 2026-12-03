@@ -774,7 +774,7 @@ export default function UsersPage() {
       >
         <p className="text-sm text-gray-600 mb-2 font-semibold">{pendingDeleteUser?.full_name} ({pendingDeleteUser?.email})</p>
         <p className="text-sm text-gray-600 mb-6">
-          <T>This user will no longer be able to sign in and will be removed from the list. The email address cannot be used again.</T></p>
+          <T>This user will no longer be able to sign in and will be removed from the list. The email address can be used again for a new user.</T></p>
         <div className="flex justify-end gap-3">
           <button type="button" disabled={deleting} onClick={() => setPendingDeleteUser(null)} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm text-gray-700 disabled:opacity-50">
             <T>Cancel</T></button>

@@ -335,7 +335,7 @@ export const arPart2: Record<string, string> = {
   "RELATED SERVICE REQUEST (OPTIONAL)": "طلب الخدمة المرتبط (اختياري)",
   "REQUEST / BOOKING REF": "مرجع الطلب / الحجز",
   "Delete user?": "حذف المستخدم؟",
-  "This user will no longer be able to sign in and will be removed from the list. The email address cannot be used again.": "لن يتمكن هذا المستخدم من تسجيل الدخول بعد الآن وسيُزال من القائمة. ولا يمكن استخدام البريد الإلكتروني مرة أخرى.",
+  "This user will no longer be able to sign in and will be removed from the list. The email address can be used again for a new user.": "لن يتمكن هذا المستخدم من تسجيل الدخول بعد الآن وسيُزال من القائمة. ويمكن استخدام البريد الإلكتروني مرة أخرى لمستخدم جديد.",
   "Deleting...": "جارٍ الحذف...",
   "Delete": "حذف",
   "Delete User": "حذف المستخدم",
