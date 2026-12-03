@@ -1,8 +1,50 @@
 import apiClient from '@/lib/axios';
 import type { CorporateInvoiceItem } from '@/utils/corporateInvoice.types';
 
+export interface BankDetails {
+  bank_name: string;
+  account_name: string;
+  iban: string;
+  swift: string;
+}
+
+export interface BankTransfer {
+  id: string;
+  status: 'pending' | 'approved' | 'rejected';
+  amount: number;
+  transfer_reference: string;
+  transfer_date: string;
+  rejection_reason?: string | null;
+  submitted_at: string;
+}
+
+export interface InvoicePayment {
+  payable: boolean;
+  balance_due: number;
+  /** Whiteline has a card payment of this invoice to look at, so it must not be paid again. */
+  payment_under_review: boolean;
+  card_available: boolean;
+  bank_transfer_available: boolean;
+  bank_details: BankDetails | null;
+  latest_bank_transfer: BankTransfer | null;
+}
+
+export type PaymentResult = 'success' | 'failed' | 'pending' | 'review' | 'none';
+
+export interface CardCheckout {
+  checkout_url: string;
+  amount: number;
+  currency: string;
+}
+
 export interface Invoice {
   id: string;
+  /** True when a balance can still be paid. */
+  payable?: boolean;
+  /** List only: a bank transfer or card payment is waiting for Whiteline, so paying is not offered. */
+  awaiting_review?: boolean;
+  /** Present on the detail response only. */
+  payment?: InvoicePayment;
   invoice_number: string;
   invoice_date: string;
   due_date: string;
@@ -99,8 +141,24 @@ const invoicesService = {
     return data.data ?? data;
   },
 
-  async pay(id: string): Promise<{ message: string }> {
-    const { data } = await apiClient.post(`/b2b/invoices/${id}/pay`);
+  /** Opens a hosted checkout for the outstanding balance; the server decides the amount. */
+  async payByCard(id: string): Promise<CardCheckout> {
+    const { data } = await apiClient.post(`/b2b/invoices/${id}/pay/card`);
+    return data.data ?? data;
+  },
+
+  /** Asks the server to check the card payment with the payment provider. */
+  async confirmPayment(id: string): Promise<{ result: PaymentResult }> {
+    const { data } = await apiClient.post(`/b2b/invoices/${id}/pay/confirm`);
+    return data.data ?? data;
+  },
+
+  async submitBankTransfer(id: string, transfer: { reference: string; date: string; receipt: File }): Promise<BankTransfer> {
+    const form = new FormData();
+    form.append('transfer_reference', transfer.reference);
+    form.append('transfer_date', transfer.date);
+    form.append('receipt', transfer.receipt);
+    const { data } = await apiClient.post(`/b2b/invoices/${id}/pay/bank-transfer`, form);
     return data.data ?? data;
   },
 };

@@ -22,6 +22,8 @@ import authService from "@/services/auth.service";
 import { formatRiyadhDate } from "@/utils/datetime";
 import { getInvoiceDisplayStatus, isInvoiceDueSoon } from "@/utils/businessStatus";
 import { downloadInvoicePdf } from "@/utils/exportInvoicePdf";
+import { InvoicePaymentSection } from "@/components/invoices/InvoicePaymentSection";
+import { PaymentResultBanner, type ReturnedPayment } from "@/components/invoices/PaymentResultBanner";
 
 const LIMIT = 10;
 
@@ -59,6 +61,8 @@ export default function InvoicesPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [currentCompanyName, setCurrentCompanyName] = useState("");
   const [detailLoading, setDetailLoading] = useState(false);
+  const [paymentResult, setPaymentResult] = useState<ReturnedPayment>("none");
+  const [reloadKey, setReloadKey] = useState(0);
   const deepLinkHandled = useRef(false);
   const normalizedSearch = normalizeInvoiceSearch(search);
 
@@ -88,12 +92,38 @@ export default function InvoicesPage() {
   useEffect(() => {
     if (deepLinkHandled.current || typeof window === "undefined") return;
     deepLinkHandled.current = true;
-    const invoiceId = new URLSearchParams(window.location.search).get("invoice");
+    const params = new URLSearchParams(window.location.search);
+    const invoiceId = params.get("invoice");
     if (!invoiceId) return;
-    invoicesService.get(invoiceId)
+    const openInvoice = () => invoicesService.get(invoiceId)
       .then(setSelectedInvoice)
       .catch(() => {});
+    if (!params.has("payment_result")) {
+      openInvoice();
+      return;
+    }
+    // Back from the payment page. The result in the address is not trusted: the server is asked.
+    window.history.replaceState(null, "", `${window.location.pathname}?invoice=${encodeURIComponent(invoiceId)}`);
+    Promise.resolve()
+      .then(() => {
+        setPaymentResult("checking");
+        return invoicesService.confirmPayment(invoiceId);
+      })
+      .then(({ result }) => setPaymentResult(result))
+      .catch(() => setPaymentResult("pending"))
+      .finally(() => {
+        openInvoice();
+        setReloadKey((key) => key + 1);
+      });
   }, []);
+
+  /** Reloads the open invoice and the list after a payment action. */
+  const refreshInvoice = (id: string) => {
+    invoicesService.get(id)
+      .then((detail) => setSelectedInvoice((current) => current?.id === id ? detail : current))
+      .catch(() => {});
+    setReloadKey((key) => key + 1);
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -111,7 +141,7 @@ export default function InvoicesPage() {
       })
       .catch(() => { })
       .finally(() => setLoading(false));
-  }, [page, limit, statusFilter, dateFilter, normalizedSearch]);
+  }, [page, limit, statusFilter, dateFilter, normalizedSearch, reloadKey]);
 
   const handleDownloadInvoice = async () => {
     if (!selectedInvoice) return;
@@ -186,6 +216,11 @@ export default function InvoicesPage() {
         <StatusBadge status={getInvoiceDisplayStatus(row)} />
       ),
     },
+    {
+      header: "ACTION",
+      // The click reaches the row, which opens the invoice with its payment options.
+      cell: (row) => row.payable && !row.awaiting_review ? <Button type="button" size="sm"><T>Pay</T></Button> : null,
+    },
   ], []);
 
   const toolbarFilters: FilterDef[] = useMemo(() => [
@@ -203,6 +238,7 @@ export default function InvoicesPage() {
 
   return (
     <div className="space-y-4">
+      {!selectedInvoice && <PaymentResultBanner result={paymentResult} onDismiss={() => setPaymentResult("none")} />}
       <div className="flex flex-col lg:flex-row gap-4">
         {/* Left: Stats Cards */}
         <div className="bg-white p-3 lg:p-4 rounded-[32px] border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.02)] w-full lg:w-[280px] shrink-0 h-fit">
@@ -271,7 +307,7 @@ export default function InvoicesPage() {
       </div>
 
       {/* Invoice Details Modal */}
-      <Modal isOpen={!!selectedInvoice} onClose={() => setSelectedInvoice(null)} showCloseButton={false} maxWidth="max-w-[480px] sm:max-w-[500px]" className="p-7 sm:p-8">
+      <Modal isOpen={!!selectedInvoice} onClose={() => { setSelectedInvoice(null); setPaymentResult("none"); }} showCloseButton={false} maxWidth="max-w-[480px] sm:max-w-[500px]" className="p-7 sm:p-8">
         {selectedInvoice && (
           <div className="space-y-5">
             {/* Modal Header */}
@@ -282,6 +318,8 @@ export default function InvoicesPage() {
               </span>
               <StatusBadge status={getInvoiceDisplayStatus(selectedInvoice)} className="ml-auto" />
             </div>
+
+            <PaymentResultBanner result={paymentResult} onDismiss={() => setPaymentResult("none")} />
 
             {/* Client / Company Info Row (Dynamic Logo or First Letter Avatar) */}
             {(() => {
@@ -401,6 +439,12 @@ export default function InvoicesPage() {
                 </div>
               );
             })()}
+
+            <InvoicePaymentSection
+              key={selectedInvoice.id}
+              invoice={selectedInvoice}
+              onChanged={() => refreshInvoice(selectedInvoice.id)}
+            />
 
             {/* Actions */}
             <div className="flex justify-end pt-1">
