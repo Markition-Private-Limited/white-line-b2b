@@ -12,6 +12,8 @@ export interface CorporateInvoiceItem {
   vehicle_class?: string | null;
   num_vehicles?: number | null;
   num_drivers?: number | null;
+  /** Excluding VAT; null on invoices raised before each line had its own amount. */
+  amount?: number | null;
 }
 
 export interface CorporateInvoice {

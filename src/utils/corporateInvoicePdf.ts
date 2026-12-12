@@ -84,7 +84,10 @@ export async function downloadCorporateInvoicePdf(invoice: CorporateInvoice): Pr
   const descriptionHeight = drawPdfText(document, invoice.invoiceDescription || invoice.invoiceType, left + 4, tableTop + 20, { size: 10, maxWidth: 118 });
   document.setFont("helvetica", "bold");
   document.setFontSize(10);
-  document.text(formatAmount(invoice.subtotal), right - 4, tableTop + 20, { align: "right" });
+  // With priced lines below, the amounts are theirs and the subtotal follows them.
+  if (!(invoice.linkedItems ?? []).some((item) => item.amount != null)) {
+    document.text(formatAmount(invoice.subtotal), right - 4, tableTop + 20, { align: "right" });
+  }
 
   // What the line covers: category, period and headcount, then each linked request / booking with its own service type and dates.
   const linked = invoice.linkedItems ?? [];
@@ -103,7 +106,10 @@ export async function downloadCorporateInvoicePdf(invoice: CorporateInvoice): Pr
     drivers != null && `Drivers: ${drivers}`,
   ].filter(Boolean).join("   ");
   if (counts) detailLines.push(counts);
-  if (linked.length) {
+  // Invoices billed line by line list each request / booking as its own priced row instead.
+  const priced = linked.some((item) => item.amount != null);
+  if (priced) detailLines.length = 0;
+  if (linked.length && !priced) {
     for (const item of linked) {
       const dates = item.from ? (item.to && item.to !== item.from ? `${formatDate(item.from)} - ${formatDate(item.to)}` : formatDate(item.from)) : "";
       detailLines.push([
@@ -112,7 +118,7 @@ export async function downloadCorporateInvoicePdf(invoice: CorporateInvoice): Pr
         dates,
       ].filter(Boolean).join(" | "));
     }
-  } else if (invoice.serviceRequest?.requestNumber) {
+  } else if (!priced && invoice.serviceRequest?.requestNumber) {
     detailLines.push(`${invoice.serviceRequest.requestNumber} (Service Request)`);
   }
   document.setFont("helvetica", "normal");
@@ -124,8 +130,27 @@ export async function downloadCorporateInvoicePdf(invoice: CorporateInvoice): Pr
     document.text(line, left + 4, lineY);
     lineY += 4.3;
   }
+  if (priced) {
+    lineY += 2;
+    for (const item of linked) {
+      const dates = item.from ? (item.to && item.to !== item.from ? `${formatDate(item.from)} - ${formatDate(item.to)}` : formatDate(item.from)) : "";
+      const rows = [
+        `${item.number} (${item.kind === "service_request" ? "Service Request" : "B2B Booking"})`,
+        [item.vehicle_class, serviceTypeLabel(item.service_type), dates].filter(Boolean).join(" | "),
+        [item.num_vehicles != null && `Vehicles: ${item.num_vehicles}`, item.num_drivers != null && `Drivers: ${item.num_drivers}`].filter(Boolean).join("   "),
+      ].filter(Boolean).flatMap((line) => document.splitTextToSize(line as string, 118) as string[]);
+      if (lineY + rows.length * 4.3 > 262) { document.addPage(); lineY = 20; }
+      document.setFont("helvetica", "normal"); document.setFontSize(8.5); document.setTextColor(90, 100, 110);
+      rows.forEach((row, index) => document.text(row, left + 4, lineY + index * 4.3));
+      document.setFontSize(9.5); document.setTextColor(31, 41, 55);
+      if (item.amount != null) document.text(formatAmount(item.amount), right - 4, lineY, { align: "right" });
+      lineY += rows.length * 4.3 + 2.5;
+    }
+  }
   document.setTextColor(31, 41, 55);
-  const rowBottom = Math.max(tableTop + 25 + Math.max(descriptionHeight - 5, 0), lineY + 1);
+  let rowBottom = Math.max(tableTop + 25 + Math.max(descriptionHeight - 5, 0), lineY + 1);
+  // The totals and details below need about 110 units; long invoices continue on a new page.
+  if (priced && rowBottom > 165) { document.addPage(); rowBottom = 12; }
   document.setDrawColor(226, 232, 240);
   document.line(left, rowBottom, right, rowBottom);
 

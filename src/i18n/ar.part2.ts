@@ -373,4 +373,8 @@ export const arPart2: Record<string, string> = {
   // Card payment flagged for review.
   "Payment under review": "الدفعة قيد المراجعة",
   "We have received a card payment for this invoice that Whiteline needs to review. Please do not pay again; contact us if you have questions.": "استلمنا دفعة بالبطاقة لهذه الفاتورة تحتاج إلى مراجعة من وايت لاين. يرجى عدم الدفع مرة أخرى والتواصل معنا لأي استفسار.",
+  "Vehicles": "المركبات",
+  "Drivers": "السائقون",
+  "Suspended": "موقوف",
+  "Suspension Reason": "سبب الإيقاف",
 };

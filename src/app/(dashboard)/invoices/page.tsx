@@ -379,7 +379,20 @@ export default function InvoicesPage() {
             {detailLoading && <p className="text-xs text-gray-500"><T>Loading invoice details...</T></p>}
             <div className="bg-[#EAF6F8] rounded-[24px] p-5 space-y-3 border border-[#D5EEF2]/50">
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block"><T>SERVICE DETAILS</T></span>
-              {(selectedInvoice.linked_requests ?? []).map((r) => (
+              {(selectedInvoice.linked_items ?? []).some((item) => item.amount != null) ? (
+                (selectedInvoice.linked_items ?? []).map((item) => (
+                  <div key={item.id} className="space-y-1 text-[13px] border-b border-dashed border-gray-300/80 pb-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-bold text-gray-900 break-all">{item.number}</span>
+                      <span className="font-bold text-gray-900 whitespace-nowrap">{item.amount != null ? formatAmount(item.amount) : "—"}</span>
+                    </div>
+                    <span className="text-gray-600 block">
+                      {[item.vehicle_class, item.from && formatDate(item.from), item.to && item.to !== item.from && formatDate(item.to)].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="text-gray-600 block"><T>Vehicles</T>: {item.num_vehicles ?? "—"} · <T>Drivers</T>: {item.num_drivers ?? "—"}</span>
+                  </div>
+                ))
+              ) : (selectedInvoice.linked_requests ?? []).map((r) => (
                 <div key={r.id} className="space-y-1.5 text-[13px]">
                   <span className="font-bold text-gray-900 block">{r.request_number}</span>
                   <div className="flex items-center justify-between">
@@ -393,7 +406,7 @@ export default function InvoicesPage() {
                   <div className="border-b border-dashed border-gray-300/80 my-1" />
                 </div>
               ))}
-              {!(selectedInvoice.linked_requests?.length) && (
+              {!(selectedInvoice.linked_requests?.length) && !(selectedInvoice.linked_items ?? []).some((item) => item.amount != null) && (
                 <>
                   <div className="flex items-center justify-between text-[13px]">
                     <span className="text-gray-600 font-normal"><T>Number of Drivers Required</T></span>

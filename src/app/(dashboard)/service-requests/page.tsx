@@ -117,7 +117,7 @@ export default function ServiceRequestsPage() {
       cell: (r) => (
         <div className="flex flex-col items-start gap-1">
           <StatusBadge status={getServiceRequestDisplayStatus(r)} />
-          {r.status?.toLowerCase() === "rejected" && r.rejection_reason && (
+          {["rejected", "suspended"].includes(r.status?.toLowerCase()) && r.rejection_reason && (
             <span className="text-fs-11 text-red-600 max-w-[220px] break-words"><T>Reason:</T> {r.rejection_reason}</span>
           )}
         </div>
@@ -128,7 +128,7 @@ export default function ServiceRequestsPage() {
   const toolbarFilters: FilterDef[] = useMemo(() => [
     {
       defaultValue: statusFilter === "All" ? "Status: All" : `Status: ${statusFilter}`,
-      options: ["All", "Pending", "Approved", "Expired", "Cancelled"],
+      options: ["All", "Pending", "Approved", "Suspended", "Expired", "Cancelled"],
       onSelect: (val) => { setStatusFilter(val); setPage(1); },
     },
     {
