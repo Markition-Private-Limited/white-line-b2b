@@ -377,4 +377,8 @@ export const arPart2: Record<string, string> = {
   "Drivers": "السائقون",
   "Suspended": "موقوف",
   "Suspension Reason": "سبب الإيقاف",
+  "Upload Receipt": "رفع الإيصال",
+  "Change File": "تغيير الملف",
+  "Remove file": "إزالة الملف",
+  "No file selected": "لم يتم اختيار ملف",
 };

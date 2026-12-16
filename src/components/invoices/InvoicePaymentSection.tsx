@@ -1,8 +1,8 @@
 "use client";
 
 import { T, useT } from "@/i18n/I18nProvider";
-import React, { useState } from "react";
-import { Banknote, CreditCard } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { Banknote, CreditCard, FileText, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FormInput } from "@/components/ui/FormInput";
 import invoicesService, { type Invoice, type InvoicePayment } from "@/services/invoices.service";
@@ -38,10 +38,17 @@ function BankTransferForm({ invoiceId, payment, onSubmitted, onOutdated }: {
   const [reference, setReference] = useState("");
   const [date, setDate] = useState("");
   const [receipt, setReceipt] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
   const bank = payment.bank_details;
+
+  const removeReceipt = () => {
+    setReceipt(null);
+    // Otherwise picking the same file again would not register as a change.
+    if (fileInput.current) fileInput.current.value = "";
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,11 +87,29 @@ function BankTransferForm({ invoiceId, payment, onSubmitted, onOutdated }: {
           <T>Transfer Receipt (PDF, JPG or PNG, up to 5 MB)</T>
         </label>
         <input
+          ref={fileInput}
           type="file"
           accept=".pdf,.jpg,.jpeg,.png"
-          onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
-          className="w-full text-[13px] text-gray-600"
+          onChange={(e) => { setReceipt(e.target.files?.[0] ?? null); setError(""); }}
+          className="hidden"
         />
+        <div className="flex flex-wrap items-center gap-3 rounded-[22px] border border-dashed border-gray-300 bg-[#F8F9FA] p-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()} disabled={saving}>
+            <Upload className="w-3.5 h-3.5" />
+            <T>{receipt ? "Change File" : "Upload Receipt"}</T>
+          </Button>
+          {receipt ? (
+            <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-gray-900">
+              <FileText className="w-4 h-4 shrink-0 text-primary" />
+              <span className="truncate font-medium" title={receipt.name}>{receipt.name}</span>
+              <button type="button" onClick={removeReceipt} disabled={saving} aria-label={t("Remove file")} className="ms-auto shrink-0 rounded-full p-1 text-gray-400 hover:text-error cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </span>
+          ) : (
+            <span className="text-[12px] text-gray-500"><T>No file selected</T></span>
+          )}
+        </div>
       </div>
       {error && <p role="alert" className="text-[12px] text-error font-medium">{error}</p>}
       <div className="flex justify-end">
