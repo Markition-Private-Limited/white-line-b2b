@@ -378,7 +378,7 @@ export default function SignUpPage() {
                     className="w-4.5 h-4.5 mt-0.5 rounded text-primary focus:ring-primary border-gray-300 accent-primary cursor-pointer shrink-0"
                   />
                   <label htmlFor="terms" className="text-[12px] sm:text-[13px] text-gray-500 leading-tight select-none cursor-pointer">
-                    <T>I acknowledge the Terms &amp; Conditions and Privacy Policy of WhiteLine Global.</T></label>
+                    <T>I acknowledge the <Link target="_blank" href="https://whitelineglobal.com/terms" className="text-primary hover:underline transition-colors"><T>Terms &amp; Conditions</T></Link> and <Link target="_blank" href="https://whitelineglobal.com/privacy" className="text-primary hover:underline transition-colors"><T>Privacy Policy</T></Link> of WhiteLine Global.</T></label>
                 </div>
 
                 {submitError && (
