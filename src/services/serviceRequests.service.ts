@@ -36,6 +36,22 @@ export interface CreateServiceRequestPayload {
   dropoff_lng?: number;
 }
 
+export interface ServiceRequestEligibility {
+  can_create: boolean;
+  has_active_contract: boolean;
+  reason:
+    | null
+    | "client_suspended"
+    | "client_inactive"
+    | "contract_pending"
+    | "contract_expired"
+    | "contract_terminated"
+    | "no_active_contract"
+    | "no_contract";
+  contract_start_date: string | null;
+  contract_end_date: string | null;
+}
+
 export interface PaginatedResponse<T> {
   data: T[];
   total: number;
@@ -61,6 +77,11 @@ const serviceRequestsService = {
 
   async get(id: string): Promise<ServiceRequest> {
     const { data } = await apiClient.get(`/b2b/service-requests/${id}`);
+    return data.data ?? data;
+  },
+
+  async getEligibility(): Promise<ServiceRequestEligibility> {
+    const { data } = await apiClient.get('/b2b/service-requests/eligibility');
     return data.data ?? data;
   },
 

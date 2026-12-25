@@ -3,11 +3,12 @@
 import { T, useT } from "@/i18n/I18nProvider";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { CounterInput } from "@/components/ui/CounterInput";
 import { SuccessModal } from "@/components/ui/SuccessModal";
 import { FormInput } from "@/components/ui/FormInput";
 import { FormDropdown } from "@/components/ui/FormDropdown";
-import serviceRequestsService from "@/services/serviceRequests.service";
+import serviceRequestsService, { type ServiceRequestEligibility } from "@/services/serviceRequests.service";
 import vehicleClassesService, { type VehicleClass } from "@/services/vehicleClasses.service";
 import { getRiyadhISODate } from "@/utils/datetime";
 import LocationPickerModal from "@/components/modals/LocationPickerModal";
@@ -36,6 +37,34 @@ export default function CreateServiceRequestPage() {
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [eligibility, setEligibility] = useState<ServiceRequestEligibility | null>(null);
+  const [eligibilityLoading, setEligibilityLoading] = useState(true);
+
+  // Check up front whether a request can be submitted. If the check itself fails we do not block:
+  // the server still validates on submit.
+  useEffect(() => {
+    let cancelled = false;
+    serviceRequestsService
+      .getEligibility()
+      .then((result) => { if (!cancelled) setEligibility(result); })
+      .catch(() => { if (!cancelled) setEligibility(null); })
+      .finally(() => { if (!cancelled) setEligibilityLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const blocked = eligibility !== null && !eligibility.can_create;
+  const formLocked = eligibilityLoading || blocked;
+  const blockedMessage = (() => {
+    switch (eligibility?.reason) {
+      case "client_suspended": return "Your account is suspended, so new service requests cannot be created. Please contact WhiteLine support.";
+      case "client_inactive": return "Your account is not active, so new service requests cannot be created. Please contact WhiteLine support.";
+      case "contract_pending": return "Your contract is pending activation. A service request cannot be submitted until WhiteLine activates it.";
+      case "contract_expired": return "Your contract has expired. A service request cannot be submitted until WhiteLine activates a new contract for your company.";
+      case "contract_terminated": return "Your contract has been terminated. A service request cannot be submitted until WhiteLine activates a new contract for your company.";
+      case "no_contract": return "You have no contract with WhiteLine yet. A service request cannot be submitted until WhiteLine activates a contract for your company.";
+      default: return "You have no active contract. A service request cannot be submitted until WhiteLine activates a contract for your company.";
+    }
+  })();
 
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +139,8 @@ export default function CreateServiceRequestPage() {
     e.preventDefault();
     setError("");
 
+    if (formLocked) return;
+
     if (!validate()) {
       return;
     }
@@ -157,7 +188,23 @@ export default function CreateServiceRequestPage() {
         <h1 className="text-fs-22 lg:text-fs-27 font-bold font-poppins text-text-primary mb-6">
           <T>Create Service Request</T></h1>
 
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        {eligibilityLoading && (
+          <p className="mb-4 text-fs-12 text-gray-500"><T>Checking your contract...</T></p>
+        )}
+        {blocked && (
+          <div role="alert" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-fs-12 text-amber-900 space-y-1">
+            <p className="font-semibold"><T>You cannot submit a service request yet</T></p>
+            <p><T>{blockedMessage}</T></p>
+            <p><T>Please contact your WhiteLine account manager to set up a contract.</T></p>
+            <Link href="/contracts" className="inline-block font-semibold underline"><T>View contracts</T></Link>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate aria-busy={eligibilityLoading}>
+          <fieldset
+            disabled={formLocked}
+            className={formLocked ? "space-y-6 min-w-0 border-0 p-0 m-0 opacity-60 pointer-events-none select-none" : "space-y-6 min-w-0 border-0 p-0 m-0"}
+          >
           {/* Row 1: Start Date & End Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormInput
@@ -272,6 +319,8 @@ export default function CreateServiceRequestPage() {
             />
           </div>
 
+          </fieldset>
+
           {error && (
             <div className="p-2.5 rounded-xl bg-red-50 text-red-600 text-fs-12">{error}</div>
           )}
@@ -286,7 +335,7 @@ export default function CreateServiceRequestPage() {
               <T>Cancel</T></button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || formLocked}
               className="py-2.5 px-8 text-fs-12 font-medium bg-[#005C66] text-white hover:bg-[#004b54] rounded-full shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               <T>{isSubmitting ? "Submitting..." : "Submit Request"}</T>
