@@ -52,7 +52,7 @@ export default function CreateServiceRequestPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const blocked = eligibility !== null && !eligibility.can_create;
+  const blocked = eligibility?.can_create === false;
   const formLocked = eligibilityLoading || blocked;
   const blockedMessage = (() => {
     switch (eligibility?.reason) {

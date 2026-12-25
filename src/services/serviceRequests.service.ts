@@ -80,9 +80,11 @@ const serviceRequestsService = {
     return data.data ?? data;
   },
 
-  async getEligibility(): Promise<ServiceRequestEligibility> {
+  /** Null when the answer is not the expected shape (a proxy page, an empty body): the caller then does not block. */
+  async getEligibility(): Promise<ServiceRequestEligibility | null> {
     const { data } = await apiClient.get('/b2b/service-requests/eligibility');
-    return data.data ?? data;
+    const body = data?.data ?? data;
+    return body && typeof body === 'object' && typeof body.can_create === 'boolean' ? body : null;
   },
 
   async create(payload: CreateServiceRequestPayload): Promise<ServiceRequest> {
